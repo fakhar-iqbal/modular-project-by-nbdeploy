@@ -1,0 +1,58 @@
+name: Bird Classifier CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+  MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+  MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+  AWS_EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
+  AWS_EC2_USER: ${{ secrets.AWS_EC2_USER }}
+  AWS_SSH_KEY: ${{ secrets.AWS_SSH_KEY }}
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flake8 black pytest torch torchvision mlflow pillow scikit-learn
+      - name: Linting
+        run: |
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          black --check .
+      - name: Run Tests
+        run: |
+          pytest tests/
+
+  deploy:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v3
+      - name: Deploy to AWS EC2
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ env.AWS_EC2_HOST }}
+          username: ${{ env.AWS_EC2_USER }}
+          key: ${{ env.AWS_SSH_KEY }}
+          script: |
+            cd /home/${{ env.AWS_EC2_USER }}/noisy-birds-classifier
+            git pull origin main
+            pip install -r requirements.txt
+            # Restart FastAPI service with MLflow tracking enabled
+            export MLFLOW_TRACKING_URI=${{ env.MLFLOW_TRACKING_URI }}
+            export MLFLOW_TRACKING_USERNAME=${{ env.MLFLOW_TRACKING_USERNAME }}
+            export MLFLOW_TRACKING_PASSWORD=${{ env.MLFLOW_TRACKING_PASSWORD }}
+            sudo systemctl restart bird-classifier-app

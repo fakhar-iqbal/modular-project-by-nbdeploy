@@ -1,0 +1,52 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment and secrets
+.env
+.venv
+venv/
+ENV/
+.python-version
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Project specific exclusions
+# Downloaded dataset directory from notebook Cell 4
+Noisy_birds/
+
+# Model weights from notebook Cell 21
+*.pth
+*.pt
+*.ckpt
+
+# MLflow tracking
+mlruns/
+.mlflow/
+
+# Logs and data
+*.log
+*.db
+outputs/
